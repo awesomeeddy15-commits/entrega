@@ -2,13 +2,51 @@
 
 import { useState } from "react";
 import { MapPin, Mail, Clock, CheckCircle2 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export default function ContactPage() {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [interest, setInterest] = useState("visit");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+
+    if (!supabase) {
+      setError(
+        "Database connection is not configured yet. Please check your environment keys."
+      );
+      setSubmitting(false);
+      return;
+    }
+
+    const { error: insertError } = await supabase.from("contact_inquiries").insert({
+      full_name: fullName.trim(),
+      email: email.trim(),
+      interest,
+      message: message.trim(),
+    });
+
+    setSubmitting(false);
+
+    if (insertError) {
+      setError(
+        "We could not send your message right now. Please try again shortly."
+      );
+      return;
+    }
+
     setSubmitted(true);
+    setFullName("");
+    setEmail("");
+    setInterest("visit");
+    setMessage("");
   }
 
   return (
@@ -95,8 +133,8 @@ export default function ContactPage() {
                 <CheckCircle2 className="w-12 h-12 text-forest mx-auto" />
                 <h3 className="font-serif text-3xl text-forest">Message Received</h3>
                 <p className="text-sm text-forest/75 max-w-md mx-auto leading-relaxed">
-                  Thank you for reaching out to ENTREGA. A member of our team will
-                  follow up with you shortly.
+                  Thank you for reaching out to ENTREGA. Your inquiry has been logged
+                  and a member of our team will follow up with you shortly.
                 </p>
                 <button
                   type="button"
@@ -108,6 +146,12 @@ export default function ContactPage() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
+                {error && (
+                  <div className="bg-red-50 border border-red-200 text-red-900 text-xs px-4 py-3 rounded-sm">
+                    {error}
+                  </div>
+                )}
+
                 <div className="grid sm:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-widest text-forest/70 mb-2">
@@ -116,6 +160,8 @@ export default function ContactPage() {
                     <input
                       type="text"
                       required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
                       placeholder="Your full name"
                       className="w-full bg-white border border-forest/15 rounded-sm px-4 py-3 text-sm text-forest placeholder:text-forest/40 focus:outline-none focus:border-forest"
                     />
@@ -127,6 +173,8 @@ export default function ContactPage() {
                     <input
                       type="email"
                       required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
                       className="w-full bg-white border border-forest/15 rounded-sm px-4 py-3 text-sm text-forest placeholder:text-forest/40 focus:outline-none focus:border-forest"
                     />
@@ -137,7 +185,11 @@ export default function ContactPage() {
                   <label className="block text-xs font-semibold uppercase tracking-widest text-forest/70 mb-2">
                     Area of Interest
                   </label>
-                  <select className="w-full bg-white border border-forest/15 rounded-sm px-4 py-3 text-sm text-forest focus:outline-none focus:border-forest">
+                  <select
+                    value={interest}
+                    onChange={(e) => setInterest(e.target.value)}
+                    className="w-full bg-white border border-forest/15 rounded-sm px-4 py-3 text-sm text-forest focus:outline-none focus:border-forest"
+                  >
                     <option value="visit">Planning a Visit</option>
                     <option value="discipleship">Discipleship & Membership</option>
                     <option value="development">ENTREGA Development Community</option>
@@ -153,6 +205,8 @@ export default function ContactPage() {
                   <textarea
                     rows={5}
                     required
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
                     placeholder="How can we serve or assist you?"
                     className="w-full bg-white border border-forest/15 rounded-sm px-4 py-3 text-sm text-forest placeholder:text-forest/40 focus:outline-none focus:border-forest"
                   />
@@ -160,9 +214,10 @@ export default function ContactPage() {
 
                 <button
                   type="submit"
-                  className="bg-forest text-white px-8 py-4 rounded-md text-sm font-semibold hover:bg-obsidian transition-colors"
+                  disabled={submitting}
+                  className="bg-forest text-white px-8 py-4 rounded-md text-sm font-semibold hover:bg-obsidian transition-colors disabled:opacity-60"
                 >
-                  Send Message
+                  {submitting ? "Sending..." : "Send Message"}
                 </button>
               </form>
             )}
