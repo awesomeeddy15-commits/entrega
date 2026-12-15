@@ -1,139 +1,141 @@
 import Link from "next/link";
-import { Calendar, Clock, MapPin, ArrowRight } from "lucide-react";
+import { Calendar, Clock, MapPin, ArrowUpRight } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
-const UPCOMING_EVENTS = [
+export const revalidate = 60;
+
+interface EventItem {
+  id: string;
+  tag: string;
+  category: string;
+  title: string;
+  event_time: string;
+  location: string;
+  summary: string;
+}
+
+const FALLBACK_EVENTS: EventItem[] = [
   {
+    id: "inaugural-assembly",
     tag: "CONV",
-    number: "01",
-    category: "Institutional Convocation",
-    title: "Inaugural Restoration Gathering",
-    time: "Date & Hours Releasing Soon",
-    location: "Main Assembly Sanctuary",
+    category: "Assembly Convocation",
+    title: "Inaugural Restoration Assembly",
+    event_time: "Sundays · 9:00 AM WAT",
+    location: "Main Sanctuary (Venue Details Forthcoming)",
     summary:
-      "A landmark opening assembly dedicated to worship, corporate prayer, and casting the foundational vision of End-Time Restoration Gospel Assembly.",
+      "A foundational gathering dedicated to corporate worship, apostolic scripture exposition, and consecration.",
   },
   {
+    id: "midweek-formation",
     tag: "FORM",
-    number: "02",
-    category: "Formation & Doctrine",
-    title: "Foundations & Discipleship Intensive",
-    time: "Date & Hours Releasing Soon",
-    location: "Main Assembly Sanctuary",
+    category: "Discipleship & Doctrine",
+    title: "Midweek Word & Prayer Convocation",
+    event_time: "Wednesdays · 6:00 PM WAT",
+    location: "Assembly Hall & Livestream",
     summary:
-      "A multi-session biblical intensive designed to ground believers in core apostolic doctrine, spiritual discipline, and Christ-centred character.",
+      "Systematic verse-by-verse teaching designed to ground believers in sound biblical theology and intercession.",
   },
   {
-    tag: "DEVC",
-    number: "03",
-    category: "Development Community",
-    title: "Purpose, Work & Leadership Forum",
-    time: "Date & Hours Releasing Soon",
-    location: "ENTREGA Development Hub",
+    id: "development-summit",
+    tag: "DEV",
+    category: "ENTREGA Development Community",
+    title: "Kingdom Marketplace & Sector Orientation",
+    event_time: "Monthly · First Saturday · 10:00 AM WAT",
+    location: "Innovation & Training Annex",
     summary:
-      "Bringing together builders, students, and practitioners to explore excellence, stewardship, and ethical leadership across technology, enterprise, and society.",
+      "Equipping builders, professionals, and entrepreneurs across technology, agriculture, education, and enterprise.",
   },
 ];
 
-export default function EventsPage() {
+async function getEvents(): Promise<EventItem[]> {
+  if (!supabase) return FALLBACK_EVENTS;
+
+  const { data, error } = await supabase
+    .from("events")
+    .select("id, tag, category, title, event_time, location, summary")
+    .eq("published", true)
+    .order("sort_order", { ascending: true });
+
+  if (error || !data || data.length === 0) {
+    return FALLBACK_EVENTS;
+  }
+
+  return data;
+}
+
+export default async function EventsPage() {
+  const events = await getEvents();
+
   return (
     <main className="w-full">
-      {/* 1. UNIFIED WARM CREAM HERO */}
-      <section className="pt-40 pb-24 px-6 md:px-12 bg-cream text-forest border-b border-forest/10">
+      {/* 1. UNIFIED DEEP FOREST HERO */}
+      <section className="pt-40 pb-24 px-6 md:px-12 bg-forest text-white border-b border-white/10">
         <div className="max-w-7xl mx-auto">
-          <p className="text-xs font-semibold tracking-[0.22em] text-brass-dark uppercase mb-6">
-            Calendar & Gatherings
+          <p className="text-xs font-semibold tracking-[0.22em] text-brass uppercase mb-6">
+            Calendar & Convocations
           </p>
 
-          <h1 className="font-serif font-normal text-4xl sm:text-6xl md:text-[4.25rem] text-forest leading-[1.12] max-w-4xl mb-8">
-            Upcoming Events & <span className="text-brass-dark">Convocations</span>
+          <h1 className="font-serif font-normal text-4xl sm:text-6xl md:text-[4.25rem] text-white leading-[1.12] max-w-4xl mb-8">
+            Gatherings for <span className="text-brass">worship and equipping.</span>
           </h1>
 
-          <p className="text-base md:text-lg font-normal text-forest/75 max-w-2xl leading-relaxed">
-            Stay informed on special assemblies, teaching intensives, prayer
-            gatherings, and Development Community sessions.
+          <p className="text-base md:text-lg font-light text-white/80 max-w-2xl leading-relaxed">
+            Explore upcoming assembly services, doctrinal studies, and ENTREGA
+            Development Community cohorts.
           </p>
         </div>
       </section>
 
-      {/* 2. EDITORIAL SCHEDULE LEDGER (WHITE) */}
-      <section className="py-20 md:py-28 px-6 md:px-12 bg-white text-forest">
-        <div className="max-w-7xl mx-auto">
-          <div className="divide-y divide-forest/15 border-y border-forest/15">
-            {UPCOMING_EVENTS.map((event) => (
-              <div
-                key={event.number}
-                className="py-10 md:py-12 grid lg:grid-cols-12 gap-8 items-start"
-              >
-                <div className="lg:col-span-2 flex lg:flex-col items-baseline lg:items-start gap-3">
-                  <span className="text-xs font-semibold tracking-[0.22em] text-brass-dark uppercase">
-                    {event.tag}
-                  </span>
-                  <span className="font-serif text-4xl md:text-5xl text-forest leading-none">
-                    {event.number}
-                  </span>
-                </div>
+      {/* 2. EVENTS DIRECTORY (CREAM & WHITE) */}
+      <section className="py-24 px-6 md:px-12 bg-cream text-forest">
+        <div className="max-w-7xl mx-auto space-y-6">
+          {events.map((event) => (
+            <article
+              key={event.id}
+              className="bg-white border border-forest/10 rounded-sm p-8 md:p-10 grid lg:grid-cols-12 gap-8 items-center transition-colors hover:border-forest/30"
+            >
+              <div className="lg:col-span-2 flex items-center gap-4">
+                <span className="inline-flex items-center justify-center w-14 h-14 rounded-sm bg-forest text-brass font-mono text-xs font-semibold tracking-widest">
+                  {event.tag}
+                </span>
+                <span className="lg:hidden text-xs font-semibold uppercase tracking-widest text-brass-dark">
+                  {event.category}
+                </span>
+              </div>
 
-                <div className="lg:col-span-7">
-                  <span className="inline-block text-xs font-semibold tracking-[0.18em] uppercase text-forest/55 mb-2">
-                    {event.category}
-                  </span>
-                  <h2 className="font-serif font-normal text-2xl md:text-3xl text-forest mb-3">
-                    {event.title}
-                  </h2>
-                  <p className="text-sm md:text-base text-forest/75 font-normal leading-relaxed mb-5">
-                    {event.summary}
-                  </p>
-                  <div className="flex flex-wrap gap-6 text-xs text-forest/65 font-medium">
-                    <span className="inline-flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-brass-dark" />
-                      {event.time}
-                    </span>
-                    <span className="inline-flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-brass-dark" />
-                      {event.location}
-                    </span>
-                  </div>
-                </div>
+              <div className="lg:col-span-6 space-y-2">
+                <p className="hidden lg:block text-xs font-semibold uppercase tracking-[0.2em] text-brass-dark">
+                  {event.category}
+                </p>
+                <h2 className="font-serif font-normal text-2xl md:text-3xl text-forest">
+                  {event.title}
+                </h2>
+                <p className="text-sm text-forest/75 leading-relaxed">
+                  {event.summary}
+                </p>
+              </div>
 
-                <div className="lg:col-span-3 flex lg:justify-end items-center">
+              <div className="lg:col-span-4 space-y-3 border-t lg:border-t-0 lg:border-l border-forest/10 pt-6 lg:pt-0 lg:pl-8 text-xs text-forest/80">
+                <div className="flex items-center gap-2.5">
+                  <Clock className="w-4 h-4 text-brass-dark shrink-0" />
+                  <span>{event.event_time}</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <MapPin className="w-4 h-4 text-brass-dark shrink-0" />
+                  <span>{event.location}</span>
+                </div>
+                <div className="pt-2">
                   <Link
                     href="/contact"
-                    className="inline-flex items-center gap-2 border border-forest/20 text-forest px-6 py-3 rounded-md text-xs font-semibold uppercase tracking-widest hover:bg-forest hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-widest text-forest hover:text-brass-dark transition-colors"
                   >
-                    <span>Notify Me</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span>RSVP / Inquire</span>
+                    <ArrowUpRight className="w-4 h-4" />
                   </Link>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. WEEKLY RHYTHM BANNER (DEEP FOREST) */}
-      <section className="py-24 px-6 md:px-12 bg-forest text-white">
-        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
-          <div className="max-w-xl">
-            <div className="flex items-center gap-3 text-brass text-xs font-semibold tracking-[0.2em] uppercase mb-3">
-              <Calendar className="w-4 h-4" />
-              <span>Regular Assemblies</span>
-            </div>
-            <h2 className="font-serif font-normal text-3xl md:text-4xl text-white mb-3">
-              Looking for Weekly Service Times?
-            </h2>
-            <p className="text-white/75 font-light text-sm md:text-base leading-relaxed">
-              View our regular Sunday and midweek gathering structure and plan your
-              first visit.
-            </p>
-          </div>
-
-          <Link
-            href="/gather"
-            className="inline-flex items-center gap-2.5 bg-cream text-forest px-8 py-4 rounded-md text-sm font-semibold hover:bg-white transition-colors shrink-0"
-          >
-            <span>View Gathering Times</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+            </article>
+          ))}
         </div>
       </section>
     </main>

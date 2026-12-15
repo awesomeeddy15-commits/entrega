@@ -1,161 +1,229 @@
-import Link from "next/link";
-import { PlayCircle, Headphones, BookOpen, ArrowRight } from "lucide-react";
+import { Play, Headphones, FileText } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
-const ARCHIVE_MESSAGES = [
+export const revalidate = 60;
+
+interface MessageItem {
+  id: string;
+  series: string;
+  title: string;
+  description: string;
+  meta: string;
+  video_url: string | null;
+  audio_url: string | null;
+  notes_url: string | null;
+  featured: boolean;
+}
+
+const FALLBACK_MESSAGES: MessageItem[] = [
   {
-    series: "Foundations of Restoration",
-    title: "Surrendered Lives, Restored Purpose",
+    id: "foundations-of-restoration",
+    series: "Foundational Series · Part I",
+    title: "Surrendered to God: The Pattern of End-Time Restoration",
     description:
-      "Why genuine transformation begins with total yielding to Christ and how God rebuilds broken foundations.",
-    meta: "Series 01 • Part I",
+      "An exposition on biblical alignment, consecrated living, and the restoration of apostolic order in the local assembly.",
+    meta: "Inaugural Teaching · 54 mins",
+    video_url: null,
+    audio_url: null,
+    notes_url: null,
+    featured: true,
   },
   {
-    series: "Foundations of Restoration",
-    title: "Sound Doctrine in an Unsteady Age",
+    id: "formed-for-purpose",
+    series: "Spiritual Formation",
+    title: "Formed for Purpose: Character Before Assignment",
     description:
-      "Anchoring the mind and conscience in the unshakeable truth of Scripture amid cultural drift.",
-    meta: "Series 01 • Part II",
+      "Examining how Scripture shapes inner maturity, spiritual discipline, and steadfastness before public deployment.",
+    meta: "Doctrine & Formation · 48 mins",
+    video_url: null,
+    audio_url: null,
+    notes_url: null,
+    featured: false,
   },
   {
-    series: "Kingdom Formation",
-    title: "Character, Work, and Public Integrity",
+    id: "equipped-to-serve",
+    series: "Kingdom Stewardship",
+    title: "Equipped to Serve: Faithfulness in Society and Enterprise",
     description:
-      "Bridging private devotion and public competence so believers reflect Christ in every vocation.",
-    meta: "Series 02 • Part I",
+      "Bridging sound theology with excellence, competence, and redemptive influence across every sphere of human endeavor.",
+    meta: "Development Mandate · 51 mins",
+    video_url: null,
+    audio_url: null,
+    notes_url: null,
+    featured: false,
   },
 ];
 
-export default function MessagesPage() {
+async function getMessages(): Promise<MessageItem[]> {
+  if (!supabase) return FALLBACK_MESSAGES;
+
+  const { data, error } = await supabase
+    .from("messages")
+    .select(
+      "id, series, title, description, meta, video_url, audio_url, notes_url, featured"
+    )
+    .eq("published", true)
+    .order("featured", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error || !data || data.length === 0) {
+    return FALLBACK_MESSAGES;
+  }
+
+  return data;
+}
+
+export default async function MessagesPage() {
+  const messages = await getMessages();
+  const featuredMessage = messages.find((m) => m.featured) ?? messages[0];
+  const archiveMessages = messages.filter((m) => m.id !== featuredMessage?.id);
+
   return (
     <main className="w-full">
-      {/* 1. UNIFIED WARM CREAM HERO */}
-      <section className="pt-40 pb-24 px-6 md:px-12 bg-cream text-forest border-b border-forest/10">
+      {/* 1. UNIFIED DEEP FOREST HERO */}
+      <section className="pt-40 pb-24 px-6 md:px-12 bg-forest text-white border-b border-white/10">
         <div className="max-w-7xl mx-auto">
-          <p className="text-xs font-semibold tracking-[0.22em] text-brass-dark uppercase mb-6">
-            Teaching Archive
+          <p className="text-xs font-semibold tracking-[0.22em] text-brass uppercase mb-6">
+            Teaching & Media Archive
           </p>
 
-          <h1 className="font-serif font-normal text-4xl sm:text-6xl md:text-[4.25rem] text-forest leading-[1.12] max-w-4xl mb-8">
-            Message <span className="text-brass-dark">Library</span>
+          <h1 className="font-serif font-normal text-4xl sm:text-6xl md:text-[4.25rem] text-white leading-[1.12] max-w-4xl mb-8">
+            Sound doctrine for <span className="text-brass">enduring growth.</span>
           </h1>
 
-          <p className="text-base md:text-lg font-normal text-forest/75 max-w-2xl leading-relaxed">
-            Systematic biblical exposition, doctrinal series, and teachings on
-            spiritual formation, restoration, and purposeful living.
+          <p className="text-base md:text-lg font-light text-white/80 max-w-2xl leading-relaxed">
+            Access full-length sermons, doctrinal expositions, and study notes
+            from ENTREGA assemblies.
           </p>
         </div>
       </section>
 
-      {/* 2. FEATURED & ARCHIVE TEACHINGS (WHITE) */}
+      {/* 2. FEATURED TEACHING + ARCHIVE GRID (WHITE & CREAM) */}
       <section className="py-24 px-6 md:px-12 bg-white text-forest">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-12 gap-10 items-center bg-cream/60 border border-forest/10 rounded-sm p-8 md:p-12 mb-20">
-            <div className="lg:col-span-6">
-              <span className="text-xs font-semibold tracking-[0.2em] text-brass-dark uppercase block mb-3">
-                Foundational Series
-              </span>
-              <h2 className="font-serif font-normal text-3xl md:text-4xl text-forest leading-tight mb-4">
-                Raising a Generation Anchored in Truth
-              </h2>
-              <p className="text-sm md:text-base text-forest/75 font-normal leading-relaxed mb-6">
-                An introductory exposition on the spiritual mandate of ENTREGA—calling
-                believers out of passive religion into surrendered devotion, doctrinal
-                clarity, and purposeful service.
-              </p>
-              <p className="text-xs text-forest/60 font-medium mb-8">
-                Foundations of Restoration • Video & Audio Archive Launching Soon
-              </p>
-              <Link
-                href="/contact"
-                className="inline-flex items-center gap-2.5 bg-forest text-white px-7 py-3.5 rounded-md text-sm font-semibold hover:bg-obsidian transition-colors"
-              >
-                <PlayCircle className="w-4 h-4 text-brass" />
-                <span>Subscribe for Releases</span>
-              </Link>
-            </div>
+        <div className="max-w-7xl mx-auto space-y-16">
+          {featuredMessage && (
+            <div className="bg-cream border border-forest/10 rounded-sm p-8 md:p-12 grid lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-8 space-y-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass-dark">
+                  Featured · {featuredMessage.series}
+                </p>
+                <h2 className="font-serif font-normal text-3xl md:text-4xl text-forest leading-snug">
+                  {featuredMessage.title}
+                </h2>
+                <p className="text-sm md:text-base text-forest/75 leading-relaxed max-w-2xl">
+                  {featuredMessage.description}
+                </p>
+                <p className="text-xs font-medium uppercase tracking-widest text-forest/55 pt-1">
+                  {featuredMessage.meta}
+                </p>
+              </div>
 
-            <div className="lg:col-span-6">
-              <div className="aspect-video bg-forest rounded-sm overflow-hidden relative border border-forest/15">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="https://images.unsplash.com/photo-1519834785169-98be25ec3f84?auto=format&fit=crop&w=1400&q=80"
-                  alt="Featured message cover"
-                  className="w-full h-full object-cover opacity-85"
-                />
-                <div className="absolute inset-0 bg-forest/25 flex items-center justify-center">
-                  <div className="w-16 h-16 rounded-full bg-cream/95 text-forest flex items-center justify-center">
-                    <PlayCircle className="w-8 h-8" />
+              <div className="lg:col-span-4 flex flex-wrap lg:flex-col gap-3">
+                {featuredMessage.video_url ? (
+                  <a
+                    href={featuredMessage.video_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 bg-forest text-white px-6 py-3.5 rounded-md text-xs font-semibold uppercase tracking-widest hover:bg-obsidian transition-colors"
+                  >
+                    <Play className="w-4 h-4" />
+                    <span>Watch Video</span>
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center justify-center gap-2 bg-forest/10 text-forest/60 px-6 py-3.5 rounded-md text-xs font-semibold uppercase tracking-widest">
+                    <Play className="w-4 h-4" />
+                    <span>Video Forthcoming</span>
+                  </span>
+                )}
+
+                {featuredMessage.audio_url && (
+                  <a
+                    href={featuredMessage.audio_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 border border-forest/20 text-forest px-6 py-3.5 rounded-md text-xs font-semibold uppercase tracking-widest hover:bg-forest hover:text-white transition-colors"
+                  >
+                    <Headphones className="w-4 h-4" />
+                    <span>Listen Audio</span>
+                  </a>
+                )}
+
+                {featuredMessage.notes_url && (
+                  <a
+                    href={featuredMessage.notes_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 border border-forest/20 text-forest px-6 py-3.5 rounded-md text-xs font-semibold uppercase tracking-widest hover:bg-forest hover:text-white transition-colors"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Study Notes</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {archiveMessages.length > 0 && (
+            <div className="grid md:grid-cols-2 gap-8">
+              {archiveMessages.map((msg) => (
+                <article
+                  key={msg.id}
+                  className="bg-cream/50 border border-forest/10 rounded-sm p-8 flex flex-col justify-between space-y-6"
+                >
+                  <div className="space-y-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-dark">
+                      {msg.series}
+                    </p>
+                    <h3 className="font-serif font-normal text-2xl text-forest">
+                      {msg.title}
+                    </h3>
+                    <p className="text-sm text-forest/75 leading-relaxed">
+                      {msg.description}
+                    </p>
                   </div>
-                </div>
-              </div>
+
+                  <div className="pt-4 border-t border-forest/10 flex items-center justify-between text-xs">
+                    <span className="font-medium text-forest/60">{msg.meta}</span>
+                    <div className="flex items-center gap-4 font-semibold uppercase tracking-wider text-forest">
+                      {msg.video_url && (
+                        <a
+                          href={msg.video_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hover:text-brass-dark transition-colors"
+                        >
+                          Watch
+                        </a>
+                      )}
+                      {msg.audio_url && (
+                        <a
+                          href={msg.audio_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hover:text-brass-dark transition-colors"
+                        >
+                          Audio
+                        </a>
+                      )}
+                      {msg.notes_url && (
+                        <a
+                          href={msg.notes_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hover:text-brass-dark transition-colors"
+                        >
+                          Notes
+                        </a>
+                      )}
+                      {!msg.video_url && !msg.audio_url && !msg.notes_url && (
+                        <span className="text-forest/45">Archive Release</span>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
-          </div>
-
-          <div className="mb-12">
-            <p className="text-xs font-semibold tracking-[0.22em] text-brass-dark uppercase mb-2">
-              Curriculum & Series
-            </p>
-            <h2 className="font-serif font-normal text-3xl md:text-4xl text-forest">
-              Core Teaching Tracks
-            </h2>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {ARCHIVE_MESSAGES.map((msg) => (
-              <div
-                key={msg.title}
-                className="border border-forest/10 bg-cream/50 rounded-sm p-8 flex flex-col justify-between"
-              >
-                <div>
-                  <span className="text-xs font-semibold tracking-[0.18em] text-brass-dark uppercase block mb-3">
-                    {msg.series}
-                  </span>
-                  <h3 className="font-serif font-normal text-2xl text-forest mb-3 leading-snug">
-                    {msg.title}
-                  </h3>
-                  <p className="text-sm text-forest/75 leading-relaxed mb-5">
-                    {msg.description}
-                  </p>
-                  <p className="text-xs text-forest/55 font-medium mb-6">{msg.meta}</p>
-                </div>
-
-                <div className="flex items-center gap-5 pt-4 border-t border-forest/10 text-xs font-semibold uppercase tracking-widest text-forest/65">
-                  <span className="inline-flex items-center gap-1.5">
-                    <PlayCircle className="w-4 h-4 text-brass-dark" />
-                    <span>Video</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Headphones className="w-4 h-4 text-brass-dark" />
-                    <span>Audio</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <BookOpen className="w-4 h-4 text-brass-dark" />
-                    <span>Study Guide</span>
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. CLOSING CTA (DEEP FOREST) */}
-      <section className="py-20 px-6 md:px-12 bg-forest text-white border-t border-white/10 text-center">
-        <div className="max-w-2xl mx-auto">
-          <h2 className="font-serif font-normal text-3xl md:text-4xl text-white mb-4">
-            Experience the Word in Person
-          </h2>
-          <p className="text-white/75 font-light text-base leading-relaxed mb-8">
-            Join our weekly gatherings for live teaching, corporate prayer, and
-            fellowship.
-          </p>
-          <Link
-            href="/gather"
-            className="inline-flex items-center gap-2.5 bg-cream text-forest px-8 py-3.5 rounded-md text-sm font-semibold hover:bg-white transition-colors"
-          >
-            <span>Plan a Visit</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          )}
         </div>
       </section>
     </main>
